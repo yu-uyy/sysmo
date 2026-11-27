@@ -1,7 +1,7 @@
 //! Sysmo: A terminal based system monitor - By, @xxyu.rioxx
 /// Application
 #[derive(Debug, Default)]
-struct App {
+pub struct App {
     pub should_quit: bool,
 }
 
