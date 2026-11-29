@@ -22,7 +22,7 @@ use crate::{
     utils::theme::Theme,
 };
 
-pub fn ratatui_runner(collector: Collector, cli: Cli) -> Result<()> {
+pub fn ratatui_runner(_collector: Collector, _cli: Cli) -> Result<()> {
     // Create an application
     let mut app = app::App::new();
 
