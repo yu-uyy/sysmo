@@ -103,7 +103,22 @@ pub struct App {
 
 impl App {
     pub fn new(theme: Theme, interval_ms: Arc<AtomicU64>, commands: Sender<Command>) -> Self {
-        todo!()
+        Self {
+            tab: Tab::Overview,
+            mode: Mode::Normal,
+            theme,
+            should_quit: false,
+            snapshot: SystemSnapshot::default(),
+            table_state: TableState::default(),
+            view: Vec::new(),
+            selected_pid: None,
+            sort: SortKey::Cpu,
+            sort_desc: true,
+            search: String::new(),
+            interval_ms,
+            commands,
+            notice: None,
+        }
     }
 
     pub fn quit(&mut self) {

@@ -29,6 +29,23 @@ pub struct SystemSnapshot {
     pub procs: Vec<ProcessInfo>,
 }
 
+impl Default for SystemSnapshot {
+    fn default() -> Self {
+        Self {
+            timestamp: SystemTime::now(),
+            sys: SysInfo::default(),
+            cpu_brand: String::new(),
+            cpu_core_count: 0,
+            cpu_usage_total: 0.0,
+            cpu_cores_usage: Vec::new(),
+            mem: MemoryStats::default(),
+            nets: Vec::new(),
+            disks: Vec::new(),
+            procs: Vec::new(),
+        }
+    }
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct SysInfo {
     pub hostname: String,
