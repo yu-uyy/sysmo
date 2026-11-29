@@ -17,7 +17,9 @@ use color_eyre::Result;
 use event::{Event, EventHandler};
 use ratatui::{Terminal, backend::CrosstermBackend};
 
-pub fn ratatui_runner() -> Result<()> {
+use crate::{cli::parser::Cli, sysinfo_core::collector::Collector};
+
+pub fn ratatui_runner(collector: Collector, cli: Cli) -> Result<()> {
     // Create an application
     let mut app = app::App::new();
 
