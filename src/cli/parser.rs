@@ -2,7 +2,7 @@ use clap::Parser;
 
 use crate::utils::theme::ThemeName;
 
-#[derive(Parser)]
+#[derive(Parser, Debug)]
 #[command(name = "Sysmo - System Monitor")]
 #[command(version = "1.0")]
 #[command(about = "A TUI based system monitor by `xxyu.rioxx`", long_about = None)]

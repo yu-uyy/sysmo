@@ -29,6 +29,15 @@ impl Tui {
         Self { terminal, events }
     }
 
+    /// The underlying terminal, for one-off full-screen sequences (the splash).
+    ///
+    /// The splash owns the screen for a few seconds and polls the keyboard
+    /// itself, so it needs direct access to the terminal. Only to call this
+    /// before the main loop starts.
+    pub fn terminal_mut(&mut self) -> &mut CrossTermTerminal {
+        &mut self.terminal
+    }
+
     /// Initializes the terminal interface
     ///
     /// It enables the raw mode and sets terminal properties.
