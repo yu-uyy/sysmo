@@ -1,5 +1,6 @@
 //! Basic Terminal Events to be handled
 
+use crate::sysinfo_core::model::SystemSnapshot;
 use color_eyre::Result;
 use ratatui::crossterm::event::{self, Event as CrosstermEvent, KeyEvent, MouseEvent};
 use std::{
@@ -9,7 +10,7 @@ use std::{
 };
 
 /// Terminal Events.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub enum Event {
     /// Terminal tick
     Tick,
@@ -19,6 +20,10 @@ pub enum Event {
     Mouse(MouseEvent),
     /// Terminal resize
     Resize(u16, u16),
+    /// Fresh system data from the collecter thread.
+    Snapshot(Box<SystemSnapshot>),
+    /// A short message to show in the footer (for example the result of a kill).
+    Notice(String),
 }
 
 #[derive(Debug)]

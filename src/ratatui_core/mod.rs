@@ -38,6 +38,8 @@ pub fn ratatui_runner() -> Result<()> {
             Event::Key(key_event) => update::update(&mut app, key_event),
             Event::Mouse(_) => {}
             Event::Resize(_, _) => {}
+            Event::Snapshot(_) => {}
+            Event::Notice(_) => {}
         }
     }
 
