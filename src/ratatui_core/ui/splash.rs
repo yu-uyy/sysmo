@@ -1,5 +1,5 @@
-//! Start-up splash: shows the app name, then a little cat waves before the
-//! real application starts.
+//! Start-up splash: shows the app name, then a little cat waves next to the
+//! banner before the real application starts.
 //!
 //! The splash is a pure function of elapsed time ([`scene`]), so it is easy
 //! to test. [`draw`] renders one frame and [`run`] plays the whole thing.
@@ -14,7 +14,7 @@ use crate::utils::theme::Theme;
 
 // ---- timeline ------------------------------------------------------------
 
-/// How long the cat takes to sit down / settle in.
+/// How long the cat takes to settle in.
 const CAT_ENTER: Duration = Duration::from_millis(600);
 /// How long one wave beat is (paw up *or* down).
 const WAVE_BEAT: Duration = Duration::from_millis(180);
@@ -60,24 +60,26 @@ pub fn scene(elapsed: Duration) -> Option<Scene> {
 // ---- cat art -------------------------------------------------------------
 
 /// Width of the cat art, in terminal cells.
-const CAT_WIDTH: usize = 15;
+const CAT_WIDTH: usize = 11;
 /// Height of the cat art.
 const CAT_HEIGHT: usize = 6;
+/// Gap between the banner and the cat, in cells.
+const CAT_GAP: i32 = 2;
 
 fn cat_art(wave: u32) -> [String; CAT_HEIGHT] {
     // Paw up on even beats, down on odd beats. Tail flicks the other way.
     let paw_up = wave.is_multiple_of(2);
     let paw = if paw_up { r" / " } else { r" \ " };
-    let tail = if paw_up { " ~" } else { "~ " };
+    let tail = if paw_up { "~" } else { " " };
     let wink = if paw_up { "-" } else { "o" };
 
     [
-        format!("   /\\_/\\  {tail}"),
-        format!("  ( {wink}.{wink} )  "),
-        format!(r"  (  ω  ){paw}"),
-        r"  /|   |\    ".to_owned(),
-        r" (_|   |_)   ".to_owned(),
-        r"   d   b     ".to_owned(),
+        format!("  /\\_/\\ {tail}"),
+        format!(" ( {wink}.{wink} ) "),
+        format!(r" (  ω  ){paw}"),
+        r" /|   |\   ".to_owned(),
+        r"(_|   |_)  ".to_owned(),
+        r"  d   b    ".to_owned(),
     ]
 }
 
@@ -106,22 +108,29 @@ fn centered(buf: &mut Buffer, area: Rect, y: u16, text: &str, style: Style) {
     blit(buf, area, x, y, text, style);
 }
 
+// Banner rows have NO trailing spaces — their visible width is their real
+// width, so measuring is exact and nothing gets pushed apart.
 const BANNER: [&str; 6] = [
-    r"           _                                ",
-    r" ___ _   _ ___ _ __ ___   ___  ",
+    r"           _",
+    r" ___ _   _ ___ _ __ ___   ___",
     r"/ __| | | / __| '_ ` _ \ / _ \ ",
     r"\__ \ |_| \__ \ | | | | | (_) |",
     r"|___/\__, |___/_| |_| |_|\___/ ",
-    r"     |___/                     ",
+    r"     |___/",
 ];
 
+/// Visible width of the banner (the widest trimmed row).
 fn banner_width() -> i32 {
-    BANNER.iter().map(|l| l.chars().count()).max().unwrap_or(0) as i32
+    BANNER
+        .iter()
+        .map(|l| l.trim_end().chars().count())
+        .max()
+        .unwrap_or(0) as i32
 }
 
 /// The total number of rows the splash block occupies, from the top of the
-/// banner down through the credit line and cat.
-const BLOCK_H: u16 = 16;
+/// banner down through the credit line.
+const BLOCK_H: u16 = 9;
 
 /// Draw the splash as it looks `elapsed` after the start.
 pub fn draw(frame: &mut Frame, elapsed: Duration, theme: &Theme) {
@@ -135,24 +144,43 @@ pub fn draw(frame: &mut Frame, elapsed: Duration, theme: &Theme) {
     let dim = Style::new().fg(theme.dim);
     let faint = Style::new().fg(theme.dim).dim();
 
+    // Official Rust orange (#E9573F) for the "Rust" keyword.
+    // let rust_orange = Style::new().fg(Color::Rgb(233, 87, 63)).bold();
+    let rust_orange = Style::new().fg(theme.accent).bold();
+    // A distinct colour for the handle so it pops next to the orange.
+    let handle_style = Style::new().fg(theme.accent).bold();
+
     let banner_h = BANNER.len() as u16;
 
-    // Center the whole block (banner + divider + tagline + cat + credit) on
-    // the screen.
+    // Center the whole block (banner + divider + tagline + credit) on the
+    // screen. The cat rides alongside the banner, so it doesn't add height.
     let top = area.height.saturating_sub(BLOCK_H) / 2;
 
+    // Group banner + gap + cat horizontally so the pair is centered together.
+    let group_w = banner_width() + CAT_GAP + CAT_WIDTH as i32;
+    let group_x = (i32::from(area.width) - group_w) / 2;
+
     // Banner.
-    let banner_x = (i32::from(area.width) - banner_width()) / 2;
     for (row, line) in BANNER.iter().enumerate() {
-        blit(buf, area, banner_x, top + row as u16, line, accent.bold());
+        blit(buf, area, group_x, top + row as u16, line, accent.bold());
     }
 
-    // Thin divider under the banner, exactly as wide as the banner.
-    let divider_w = banner_width().min(i32::from(area.width)) as usize;
+    // The waving cat, sitting snug to the right of the banner and vertically
+    // aligned with its middle.
+    let cat_x = group_x + banner_width() + CAT_GAP;
+    let cat_top = top + (banner_h.saturating_sub(CAT_HEIGHT as u16)) / 2;
+    for (row, line) in cat_art(scene.wave).iter().enumerate() {
+        blit(buf, area, cat_x, cat_top + row as u16, line, accent);
+    }
+
+    // Thin divider spanning the full group width (banner + gap + cat), so it
+    // underlines the cat too.
+    let divider_w = group_w.min(i32::from(area.width)) as usize;
     let divider = "─".repeat(divider_w);
-    centered(
+    blit(
         buf,
         area,
+        group_x,
         top + banner_h,
         &divider,
         Style::new().fg(theme.dim),
@@ -167,24 +195,33 @@ pub fn draw(frame: &mut Frame, elapsed: Duration, theme: &Theme) {
         Style::new().fg(theme.accent).bold(),
     );
 
-    // The waving cat, centered under the tagline.
-    let cat_top = top + banner_h + 3;
-    let cat_x = (i32::from(area.width) - CAT_WIDTH as i32) / 2;
-    for (row, line) in cat_art(scene.wave).iter().enumerate() {
-        blit(buf, area, cat_x, cat_top + row as u16, line, accent);
-    }
+    // Credit line, drawn in segments so "Rust" and the handle can each get
+    // their own colour.
+    let credit_y = top + banner_h + 3;
+    let before = "Written in ";
+    let rust = "Rust";
+    let mid = " — by ";
+    let handle = "@xxyu.rioxx";
 
-    // Credit line below the cat.
-    centered(
-        buf,
-        area,
-        cat_top + CAT_HEIGHT as u16 + 1,
-        "Written in Rust — by @xxyu.rioxx",
-        faint,
-    );
+    let total_w = before.chars().count() as i32
+        + rust.chars().count() as i32
+        + mid.chars().count() as i32
+        + handle.chars().count() as i32;
+    let mut cx = (i32::from(area.width) - total_w) / 2;
+
+    blit(buf, area, cx, credit_y, before, faint);
+    cx += before.chars().count() as i32;
+
+    blit(buf, area, cx, credit_y, rust, rust_orange);
+    cx += rust.chars().count() as i32;
+
+    blit(buf, area, cx, credit_y, mid, faint);
+    cx += mid.chars().count() as i32;
+
+    blit(buf, area, cx, credit_y, handle, handle_style);
 
     // Footer hint.
-    let footer_y = top + banner_h + 13;
+    let footer_y = top + banner_h + 5;
     if footer_y < area.height.saturating_sub(1) {
         centered(buf, area, footer_y, "[ press any key to skip ]", dim);
     }
