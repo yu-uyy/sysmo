@@ -26,6 +26,12 @@ pub enum Event {
     Notice(String),
 }
 
+/// Requests sent from the UI to the collector thread, which owns `sysinfo`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Command {
+    Kill(u32),
+}
+
 #[derive(Debug)]
 pub struct EventHandler {
     /// Event sender channel
