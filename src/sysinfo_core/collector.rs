@@ -13,9 +13,11 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender};
 use std::thread;
-use std::time::{Duration, Instant, SystemTime};
-use sysinfo::{Disks, Networks, ProcessRefreshKind, System, Users};
-
+use std::time::{Instant, SystemTime};
+use sysinfo::{
+    Disks, MINIMUM_CPU_UPDATE_INTERVAL, Networks, Pid, ProcessRefreshKind, ProcessesToUpdate,
+    System, UpdateKind, Users,
+};
 pub struct Collector {
     sys: System,
     networks: Networks,
@@ -184,6 +186,24 @@ impl Collector {
             nets,
             disks,
             procs,
+        }
+    }
+
+    /// Send a kill signal and describe the outcome for the footer.
+    pub fn kill(&self, pid: u32) -> String {
+        if pid <= 1 || pid == std::process::id() {
+            return format!("Refusing to kill PID {pid}");
+        }
+        match self.sys.process(Pid::from_u32(pid)) {
+            Some(p) => {
+                let name = p.name().to_string_lossy().into_owned();
+                if p.kill() {
+                    format!("Sent kill signal to {name} ({pid})")
+                } else {
+                    format!("Could not kill {name} ({pid}); permission denied?")
+                }
+            }
+            None => format!("Process {pid} no longer exists"),
         }
     }
 }
