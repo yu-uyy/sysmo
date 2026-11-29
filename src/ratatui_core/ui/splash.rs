@@ -11,7 +11,6 @@ use color_eyre::{Report, Result};
 use ratatui::crossterm::event::{self, Event, KeyCode, KeyEventKind, KeyModifiers};
 use ratatui::prelude::*;
 
-use crate::ratatui_core::ui::{MIN_HEIGHT, MIN_WIDTH};
 use crate::utils::theme::Theme;
 
 /// Width and height of every art frame, in terminal cells.
@@ -20,18 +19,18 @@ pub const ART_HEIGHT: usize = 9;
 
 // ---- timeline ------------------------------------------------------------
 
-const ENTER: Duration = Duration::from_millis(1700);
-const RISE: Duration = Duration::from_millis(350);
+const ENTER: Duration = Duration::from_millis(300);
+const RISE: Duration = Duration::from_millis(60);
 /// One hip swing (left *or* right).
-const SWING: Duration = Duration::from_millis(300);
+const SWING: Duration = Duration::from_millis(50);
 /// A dance step is a swing left plus a swing right.
 pub const DANCE_STEPS: u32 = 3;
-const DROP: Duration = Duration::from_millis(350);
-const EXIT: Duration = Duration::from_millis(1400);
+const DROP: Duration = Duration::from_millis(60);
+const EXIT: Duration = Duration::from_millis(280);
 /// How long a walking leg frame is shown.
-const STRIDE: Duration = Duration::from_millis(140);
+const STRIDE: Duration = Duration::from_millis(50);
 /// Redraw rate while the splash plays.
-const FRAME: Duration = Duration::from_millis(40);
+const FRAME: Duration = Duration::from_millis(25);
 
 fn dance_len() -> Duration {
     SWING * 2 * DANCE_STEPS
@@ -270,9 +269,13 @@ pub fn draw(frame: &mut Frame, elapsed: Duration, theme: &Theme) {
     let accent = Style::new().fg(theme.accent);
     let dim = Style::new().fg(theme.dim);
 
-    centered(buf, area, top - 3, "P  U  L  S  E", accent.bold());
+    // Title with subtle decorative dots.
+    let title_y = top.saturating_sub(3);
+    centered(buf, area, title_y, "·  S  Y  S  M  O  ·", accent.bold());
+
+    // Tagline appears while she dances.
     if scene.pose == Pose::HipLeft || scene.pose == Pose::HipRight {
-        centered(buf, area, top - 2, "made with love by @xxyu.rioxx", dim);
+        centered(buf, area, title_y + 1, "made with love by @xxyu.rioxx", dim);
     }
 
     // Floor.
@@ -292,12 +295,15 @@ pub fn draw(frame: &mut Frame, elapsed: Duration, theme: &Theme) {
 
     // Music notes while dancing.
     match scene.pose {
-        Pose::HipLeft => blit(buf, area, scene.x + ART_WIDTH as i32, top + 1, "♪", dim),
-        Pose::HipRight => blit(buf, area, scene.x - 2, top + 1, "♫", dim),
+        Pose::HipLeft => blit(buf, area, scene.x + ART_WIDTH as i32, top + 1, "♪", accent),
+        Pose::HipRight => blit(buf, area, scene.x - 2, top + 1, "♫", accent),
         _ => {}
     }
 
-    centered(buf, area, area.height - 1, "press any key to skip", dim);
+    // Footer hint, framed so it reads as an affordance.
+    if area.height > 2 {
+        centered(buf, area, area.height - 1, "[ press any key to skip ]", dim);
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -316,11 +322,6 @@ pub fn run<B: Backend>(terminal: &mut Terminal<B>, theme: &Theme) -> Result<Outc
 where
     Report: From<<B as Backend>::Error>,
 {
-    let size = terminal.size()?;
-    if size.width < MIN_WIDTH || size.height < MIN_HEIGHT {
-        return Ok(Outcome::Done);
-    }
-
     let start = Instant::now();
     while start.elapsed() < total() {
         let elapsed = start.elapsed();
@@ -477,7 +478,7 @@ mod tests {
     fn dance_frame_shows_title_girl_and_hint() {
         let text = render(100, 30, ENTER + RISE + ms(10));
         for expected in [
-            "P  U  L  S  E",
+            "S  Y  S  M  O",
             "made with love by @xxyu.rioxx",
             "o.o",
             "press any key",
