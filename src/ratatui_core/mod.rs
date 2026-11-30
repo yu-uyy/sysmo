@@ -30,13 +30,18 @@ pub fn ratatui_runner(mut collector: Collector, cli: Cli) -> Result<()> {
     let interval_ms = Arc::new(AtomicU64::new(cli.refresh));
     let theme = Theme::from(cli.theme);
     // Start collecting first so that the real data is already ready when the splash ends.
-    Collector::spawn(collector, event_tx, command_rx, Arc::clone(&interval_ms));
+    Collector::spawn(
+        collector, 
+        event_tx.clone(), 
+        command_rx, 
+        Arc::clone(&interval_ms)
+    );
     // Create an application
     let mut app = app::App::new(theme, interval_ms, command_tx);
     // Initialize the terminal user interface.
     let backend = CrosstermBackend::new(std::io::stderr());
     let terminal = Terminal::new(backend)?;
-    let events = EventHandler::new(250);
+    let events = EventHandler::new(250, event_tx, event_rx);
     let mut tui = tui::Tui::new(terminal, events);
     tui.enter()?;
 
@@ -62,7 +67,7 @@ pub fn ratatui_runner(mut collector: Collector, cli: Cli) -> Result<()> {
             Event::Key(key_event) => update::update(&mut app, key_event),
             Event::Mouse(_) => {}
             Event::Resize(_, _) => {}
-            Event::Snapshot(_) => {}
+            Event::Snapshot(snap) => app.apply_snapshot(*snap),
             Event::Notice(_) => {}
         }
     }

@@ -121,6 +121,10 @@ impl App {
         }
     }
 
+    pub fn apply_snapshot(&mut self, snapshot: SystemSnapshot) {
+        self.snapshot = snapshot;
+    }
+
     pub fn quit(&mut self) {
         self.should_quit = true;
     }
