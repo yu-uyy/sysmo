@@ -129,3 +129,24 @@ impl App {
         self.should_quit = true;
     }
 }
+
+#[cfg(test)]
+mod test {
+    use super::*;
+    use crate::sysinfo_core::model::sample;
+    use std::sync::mpsc;
+
+    #[test]
+    /// Verify if App::apply_snapshot overwrites the empty default state inside App
+    fn apply_snapshot_replaces_state() {
+        let (cmd_tx, _cmd_rx) = mpsc::channel();
+        let interval = Arc::new(AtomicU64::new(1000));
+        let mut app = App::new(Theme::dark(), interval, cmd_tx);
+
+        let snap = sample::snapshot();
+        app.apply_snapshot(snap.clone());
+
+        assert_eq!(app.snapshot.sys.hostname, snap.sys.hostname);
+        assert_eq!(app.snapshot.procs.len(), snap.procs.len());
+    }
+}
