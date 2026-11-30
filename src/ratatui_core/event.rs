@@ -46,9 +46,12 @@ pub struct EventHandler {
 
 impl EventHandler {
     /// Constructs a new instance of [`EventHandler`].
-    pub fn new(tick_rate: u64) -> Self {
+    pub fn new(
+        tick_rate: u64,
+        sender: mpsc::Sender<Event>,
+        receiver: mpsc::Receiver<Event>,
+    ) -> Self {
         let tick_rate = Duration::from_millis(tick_rate);
-        let (sender, receiver) = mpsc::channel();
         let handler = {
             let sender = sender.clone();
             thread::spawn(move || {
@@ -59,22 +62,22 @@ impl EventHandler {
                         .unwrap_or(tick_rate);
 
                     if event::poll(timeout).expect("Unable to poll for event") {
-                        match event::read().expect("Unable to read event") {
-                            CrosstermEvent::Key(e) => {
-                                if e.kind == event::KeyEventKind::Press {
-                                    sender.send(Event::Key(e))
-                                } else {
-                                    Ok(())
-                                }
+                        let res = match event::read().expect("Unable to read event") {
+                            CrosstermEvent::Key(e) if e.kind == event::KeyEventKind::Press => {
+                                sender.send(Event::Key(e))
                             }
                             CrosstermEvent::Mouse(e) => sender.send(Event::Mouse(e)),
                             CrosstermEvent::Resize(w, h) => sender.send(Event::Resize(w, h)),
-                            _ => unimplemented!(),
+                            _ => Ok (()),
+                        };
+                        if res.is_err() {
+                            break;
                         }
-                        .expect("Failed to send terminal event")
                     }
                     if last_tick.elapsed() >= tick_rate {
-                        sender.send(Event::Tick).expect("Failed to send tick event");
+                        if sender.send(Event::Tick).is_err() {
+                            break;
+                        }
                         last_tick = Instant::now();
                     }
                 }
