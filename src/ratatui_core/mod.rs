@@ -31,10 +31,10 @@ pub fn ratatui_runner(mut collector: Collector, cli: Cli) -> Result<()> {
     let theme = Theme::from(cli.theme);
     // Start collecting first so that the real data is already ready when the splash ends.
     Collector::spawn(
-        collector, 
-        event_tx.clone(), 
-        command_rx, 
-        Arc::clone(&interval_ms)
+        collector,
+        event_tx.clone(),
+        command_rx,
+        Arc::clone(&interval_ms),
     );
     // Create an application
     let mut app = app::App::new(theme, interval_ms, command_tx);
