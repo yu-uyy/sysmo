@@ -49,6 +49,10 @@ impl<T> RingBuf<T> {
 #[derive(Clone, Debug)]
 pub struct History {
     pub cpu_total: RingBuf<f64>,
+    /// Memory usage percentage over time.
+    pub mem_used: RingBuf<f64>,
+    /// Aggregate disk read plus write rate across all disks, byte/s.
+    pub disk_io: RingBuf<u64>,
     /// Aggregate download rate over all non-loopback interfaces, bytes/s.
     pub net_rx: RingBuf<u64>,
     /// Aggregate upload rate over all non-loopback interfaces, bytes/s.
@@ -59,6 +63,8 @@ impl Default for History {
     fn default() -> Self {
         Self {
             cpu_total: RingBuf::new(HISTORY_LEN),
+            mem_used: RingBuf::new(HISTORY_LEN),
+            disk_io: RingBuf::new(HISTORY_LEN),
             net_rx: RingBuf::new(HISTORY_LEN),
             net_tx: RingBuf::new(HISTORY_LEN),
         }
@@ -68,6 +74,11 @@ impl Default for History {
 impl History {
     pub fn record(&mut self, snap: &SystemSnapshot) {
         self.cpu_total.push(f64::from(snap.cpu_usage_total));
+        self.mem_used.push(snap.mem.used_ratio() * 100.0);
+        let disk_io = snap.disks.iter().fold(0u64, |acc, d| {
+            acc.saturating_add(d.read_rate).saturating_add(d.write_rate)
+        });
+        self.disk_io.push(disk_io);
         let (rx, tx) = snap
             .nets
             .iter()

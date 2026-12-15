@@ -27,6 +27,8 @@ pub struct SystemSnapshot {
     pub disks: Vec<DiskStats>,
     /// Every running process in the system.
     pub procs: Vec<ProcessInfo>,
+    /// Temperature sensor readings in Celsius.
+    pub temps: Vec<TempInfo>,
 }
 
 impl Default for SystemSnapshot {
@@ -42,6 +44,7 @@ impl Default for SystemSnapshot {
             nets: Vec::new(),
             disks: Vec::new(),
             procs: Vec::new(),
+            temps: Vec::new(),
         }
     }
 }
@@ -141,6 +144,12 @@ pub struct ProcessInfo {
     pub status: String,
     /// User that owns the process.
     pub user: String,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct TempInfo {
+    pub label: String,
+    pub temp_c: f32,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -272,6 +281,7 @@ pub mod sample {
                 write_rate: 12 << 20,
             }],
             procs,
+            temps: Vec::new(),
         }
     }
 }

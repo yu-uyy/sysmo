@@ -263,3 +263,59 @@ where
     }
     Ok(Outcome::Done)
 }
+
+#[cfg(test)]
+mod tests {
+    use std::time::Duration;
+
+    use ratatui::{Terminal, backend::TestBackend};
+
+    use super::{CAT_ENTER, Scene, WAVE_BEAT, draw, scene, total};
+    use crate::utils::theme::Theme;
+
+    /// Verifies splash timeline transitions from entrance to waving beats to completion.
+    #[test]
+    fn scene_progresses_from_enter_to_waving_to_done() {
+        assert_eq!(
+            scene(Duration::from_millis(100)),
+            Some(Scene {
+                wave: 0,
+                settled: false,
+            })
+        );
+        assert_eq!(
+            scene(CAT_ENTER),
+            Some(Scene {
+                wave: 0,
+                settled: true,
+            })
+        );
+        assert_eq!(
+            scene(CAT_ENTER + WAVE_BEAT),
+            Some(Scene {
+                wave: 1,
+                settled: true,
+            })
+        );
+        assert_eq!(scene(total()), None);
+    }
+
+    /// Verifies splash frame renders banner and tagline into a terminal buffer cleanly.
+    #[test]
+    fn draw_renders_banner_and_cat_without_panicking() {
+        let theme = Theme::dark();
+        let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+        terminal
+            .draw(|frame| draw(frame, CAT_ENTER, &theme))
+            .unwrap();
+
+        let text: String = terminal
+            .backend()
+            .buffer()
+            .content()
+            .iter()
+            .map(|c| c.symbol())
+            .collect();
+        assert!(text.contains("A   S Y S T E M   M O N I T O R"));
+    }
+}

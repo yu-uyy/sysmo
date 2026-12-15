@@ -30,7 +30,8 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime};
 use sysinfo::{
-    Disks, MINIMUM_CPU_UPDATE_INTERVAL, Networks, Pid, ProcessRefreshKind, System, Users,
+    Components, Disks, MINIMUM_CPU_UPDATE_INTERVAL, Networks, Pid, ProcessRefreshKind, System,
+    Users,
 };
 
 /// Holds the long-lived `sysinfo` handles and the previous-reading state needed
@@ -59,6 +60,8 @@ pub struct Collector {
     /// Cumulative `(read_bytes, written_bytes)` per disk name from the previous
     /// snapshot. Needed because `sysinfo` reports cumulative totals, not rates.
     last_disk_io: HashMap<String, (u64, u64)>,
+    /// Hardware temperature sensors.
+    components: Components,
 }
 
 impl Collector {
@@ -92,6 +95,7 @@ impl Collector {
             last_collected: Instant::now(),
             process_kind,
             last_disk_io: HashMap::new(),
+            components: Components::new_with_refreshed_list()?,
         })
     }
 
@@ -122,6 +126,7 @@ impl Collector {
         );
         self.networks.refresh(true);
         self.disks.refresh(true);
+        self.components.refresh(true);
 
         let cores = self.sys.cpus();
         let core_count = cores.len().max(1) as f32;
@@ -229,6 +234,18 @@ impl Collector {
         // working on platforms that don't expose them.
         let load = System::load_average().map(|l| [l.one, l.five, l.fifteen]);
 
+        let mut temps: Vec<TempInfo> = self
+            .components
+            .iter()
+            .filter_map(|c| {
+                c.temperature().map(|temp_c| TempInfo {
+                    label: c.label().to_owned(),
+                    temp_c,
+                })
+            })
+            .collect();
+        temps.sort_by(|a, b| a.label.cmp(&b.label));
+
         SystemSnapshot {
             timestamp: SystemTime::now(),
             sys: SysInfo {
@@ -256,6 +273,7 @@ impl Collector {
             nets,
             disks,
             procs,
+            temps,
         }
     }
 
